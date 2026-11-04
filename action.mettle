@@ -9,9 +9,9 @@
 // anything is stored; `errs` may be 0 and is reset on entry.
 
 import "std/mem";
-import "../str/str";
-import "../core/status";
-import "../context/arena";
+import "raize_core/str/str";
+import "raize_core/core/status";
+import "raize_core/context/arena";
 import "def";
 import "errors";
 import "layer";

@@ -14,9 +14,9 @@
 // key with a value of the wrong JSON type is a field error. Everything a handler
 // builds lives in the request arena.
 
-import "../str/str";
-import "../core/status";
-import "../context/context";
+import "raize_core/str/str";
+import "raize_core/core/status";
+import "raize_core/context/context";
 import "def";
 import "errors";
 import "layer";

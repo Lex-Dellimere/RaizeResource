@@ -5,8 +5,8 @@
 // RzErrors owns nothing (messages are copied into fixed buffers), so it can live on
 // the stack, in a handler, or inside Signal state, and is reset by every action.
 
-import "../str/str";
-import "../core/status";
+import "raize_core/str/str";
+import "raize_core/core/status";
 
 /// Most field errors one RzErrors holds; later ones are dropped.
 export const RZ_ERRORS_MAX: int32 = 8;
