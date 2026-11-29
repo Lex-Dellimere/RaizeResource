@@ -1,12 +1,4 @@
-// raize/resource/mem — the in-memory data layer: fixed capacity, ids from 1, insertion order.
-// reference: resources
-// thread: every operation takes the layer's spin lock, so any thread may call it.
-//
-// Records are stored back to back in one heap block; strings are the layer's own heap
-// copies, freed on remove, on modify (the replaced value) and on close. Nothing in raize
-// is called while the lock is held except the modify `apply` callback, whose change
-// functions only edit fields. rz_mem_layer_new is @noinline and sets every vtable
-// slot in one place, as flux_orm found --release needs.
+// raize/resource/mem: the in-memory data layer: fixed capacity, ids from 1, insertion order.
 
 import "std/mem";
 import "std/thread";
@@ -17,12 +9,12 @@ import "def";
 import "layer";
 
 struct Rz_MemStore {
-  def: RzResourceDef*;   // static
-  lock: int32;           // spin lock over everything below
-  cap: int32;            // records the block holds
-  count: int32;          // records stored
-  next_id: int64;        // the next id to assign, from 1
-  recs: uint8*;          // cap * def->size bytes; owned
+  def: RzResourceDef*;
+  lock: int32;
+  cap: int32;
+  count: int32;
+  next_id: int64;
+  recs: uint8*;
 }
 
 fn rz__mem_rec(m: Rz_MemStore*, i: int32) -> rawptr {
@@ -70,8 +62,6 @@ fn rz__mem_get(ud: rawptr, id: int64, out: rawptr, arena: RzArena*) -> int32 {
   return rc;
 }
 
-// Works on an arena copy and owns the result in a second buffer before touching the
-// stored record, so any failure (apply, validation, memory) leaves the record as it was.
 fn rz__mem_modify(ud: rawptr, id: int64, apply: fn(rawptr, rawptr) -> int32, arg: rawptr, arena: RzArena*) -> int32 {
   var m: Rz_MemStore* = (Rz_MemStore*)ud;
   var def: RzResourceDef* = m->def;
@@ -150,18 +140,8 @@ fn rz__mem_close(ud: rawptr) {
   free((rawptr)m);
 }
 
-/// Makes an in-memory data layer for one resource. Ids start at 1; records keep
-/// insertion order; a full layer refuses inserts with RZ_E_FULL.
-///
-/// in:      def       the resource (`note_resource()`); must be built
-///          capacity  most records, 1..1000000
 /// returns: the layer, or 0 when `def` is 0 or not built, capacity is out of range, or
-///          memory runs out
-/// owns:    the caller owns the layer: free it with rz_data_layer_free (or use
-///          rz_mem_layer(app, ...) for one the app frees)
-/// thread:  any; the layer itself is safe on every thread
-/// example:
-///   s->todos = rz_mem_layer_new(todo_resource(), 32);
+/// memory runs out
 @noinline export fn rz_mem_layer_new(def: RzResourceDef*, capacity: int32) -> RzDataLayer* {
   if (def == 0 || !def->ready || def->status != RZ_OK || capacity < 1 || capacity > 1000000) { return 0; }
   var m: Rz_MemStore* = (Rz_MemStore*)calloc(1, sizeof(Rz_MemStore));
