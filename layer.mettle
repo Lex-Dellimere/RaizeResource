@@ -6,7 +6,7 @@ import "raize_core/core/status";
 import "raize_core/context/arena";
 import "def";
 
-/// Records returned by a scan: `count` structs back to back, in the caller's arena.
+/// records returned by a scan: `count` structs back to back, in the caller's arena.
 export struct RzRecords {
   items: rawptr;
   count: int32;
@@ -25,8 +25,8 @@ export struct RzDataLayer {
   close: fn(rawptr) -> void;  // (ud): frees ud and every kept copy
 }
 
-/// Closes a data layer and frees it, with every record it kept.
-/// owns:    takes `dl`; it is invalid afterwards
+/// closes a data layer and frees it, with every record it kept.
+/// owns:    takes `dl`, it is invalid afterwards
 export fn rz_data_layer_free(dl: RzDataLayer*) {
   if (dl == 0) { return; }
   dl->close(dl->ud);
@@ -44,7 +44,7 @@ export fn rz_field_get_str(rec: rawptr, f: RzField*) -> string {
   return *p;
 }
 
-/// owns:    the record keeps the view `s`; the caller decides who owns its bytes
+/// owns:    the record keeps the view `s`, the caller decides who owns its bytes
 export fn rz_field_set_str(rec: rawptr, f: RzField*, s: string) {
   if (f->kind != RZ_KIND_STRING) { return; }
   var p: string* = (string*)rz__field_at(rec, f);
@@ -53,14 +53,26 @@ export fn rz_field_set_str(rec: rawptr, f: RzField*, s: string) {
 
 /// returns: the value (0 for another kind)
 export fn rz_field_get_int(rec: rawptr, f: RzField*) -> int64 {
-  if (f->kind == RZ_KIND_INT64) { var p: int64* = (int64*)rz__field_at(rec, f); return *p; }
-  if (f->kind == RZ_KIND_INT32) { var q: int32* = (int32*)rz__field_at(rec, f); return (int64)*q; }
+  if (f->kind == RZ_KIND_INT64) {
+    var p: int64* = (int64*)rz__field_at(rec, f);
+    return *p;
+  }
+  if (f->kind == RZ_KIND_INT32) {
+    var q: int32* = (int32*)rz__field_at(rec, f);
+    return (int64)*q;
+  }
   return 0;
 }
 
 export fn rz_field_set_int(rec: rawptr, f: RzField*, v: int64) {
-  if (f->kind == RZ_KIND_INT64) { var p: int64* = (int64*)rz__field_at(rec, f); *p = v; }
-  if (f->kind == RZ_KIND_INT32) { var q: int32* = (int32*)rz__field_at(rec, f); *q = (int32)v; }
+  if (f->kind == RZ_KIND_INT64) {
+    var p: int64* = (int64*)rz__field_at(rec, f);
+    *p = v;
+  }
+  if (f->kind == RZ_KIND_INT32) {
+    var q: int32* = (int32*)rz__field_at(rec, f);
+    *q = (int32)v;
+  }
 }
 
 /// returns: the value (false for another kind)
@@ -73,12 +85,21 @@ export fn rz_field_get_bool(rec: rawptr, f: RzField*) -> bool {
 export fn rz_field_set_bool(rec: rawptr, f: RzField*, v: bool) {
   if (f->kind != RZ_KIND_BOOL) { return; }
   var p: uint8* = rz__field_at(rec, f);
-  if (v) { *p = 1; } else { *p = 0; }
+  if (v) {
+    *p = 1;
+  } else {
+    *p = 0;
+  }
 }
 
 /// dst    def->size writable bytes
 /// owns:    `dst`'s strings are owned by `arena`
-export fn rz_record_copy_into(def: RzResourceDef*, dst: rawptr, src: rawptr, arena: RzArena*) -> int32 {
+export fn rz_record_copy_into(
+  def: RzResourceDef*,
+  dst: rawptr,
+  src: rawptr,
+  arena: RzArena*
+) -> int32 {
   if (def == 0 || dst == 0 || src == 0 || arena == 0) { return RZ_E_USAGE; }
   memcpy(dst, src, def->size);
   rz__record_blank_strings(def, dst);
@@ -105,7 +126,7 @@ fn rz__record_blank_strings(def: RzResourceDef*, rec: rawptr) {
 }
 
 /// returns: RZ_OK, or RZ_E_NOMEM (dst then owns the strings copied so far and holds ""
-/// for the rest; it never views `src`)
+/// for the rest, it never views `src`)
 export fn rz__record_own(def: RzResourceDef*, dst: rawptr, src: rawptr) -> int32 {
   memcpy(dst, src, def->size);
   rz__record_blank_strings(def, dst);
@@ -114,7 +135,10 @@ export fn rz__record_own(def: RzResourceDef*, dst: rawptr, src: rawptr) -> int32
     if (f->kind == RZ_KIND_STRING) {
       var s: string = rz_field_get_str(src, f);
       var c: string = rz_str_dup(s);
-      if (c.length != s.length) { rz_str_free(c); return RZ_E_NOMEM; }
+      if (c.length != s.length) {
+        rz_str_free(c);
+        return RZ_E_NOMEM;
+      }
       rz_field_set_str(dst, f, c);
     }
   }

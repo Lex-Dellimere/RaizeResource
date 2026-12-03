@@ -6,11 +6,11 @@ import "raize_core/core/status";
 export const RZ_KIND_INT32: int32 = 1;
 export const RZ_KIND_INT64: int32 = 2;
 export const RZ_KIND_BOOL: int32 = 3;
-/// Field kind: a string the data layer copies and owns.
+/// field kind: a string the data layer copies and owns.
 export const RZ_KIND_STRING: int32 = 4;
 
 export const RZ_FIELD_PK: int32 = 1;
-/// Field flag: `@required`, a string that must be non-empty after trimming.
+/// field flag: `@required`, a string that must be non-empty after trimming.
 export const RZ_FIELD_REQUIRED: int32 = 2;
 
 export const RZ_RESOURCE_MAX_FIELDS: int32 = 16;
@@ -76,9 +76,18 @@ fn rz__kind_of(k: Kind) -> int32 {
 
 /// offset  f.offset in bytes
 /// owns:    keeps `name` (a compile-time name)
-export fn rz__resource_field(def: RzResourceDef*, name: string, kind: Kind, offset: int64, size: int64) {
+export fn rz__resource_field(
+  def: RzResourceDef*,
+  name: string,
+  kind: Kind,
+  offset: int64,
+  size: int64
+) {
   var i: int32 = def->nfields;
-  if (i >= RZ_RESOURCE_MAX_FIELDS) { def->status = RZ_E_FULL; return; }
+  if (i >= RZ_RESOURCE_MAX_FIELDS) {
+    def->status = RZ_E_FULL;
+    return;
+  }
   def->fields[i].name = name;
   def->fields[i].kind = rz__kind_of(kind);
   def->fields[i].offset = (int32)offset;
@@ -92,25 +101,43 @@ export fn rz__resource_field(def: RzResourceDef*, name: string, kind: Kind, offs
 }
 
 export fn rz__attr_required(def: RzResourceDef*, i: int32) {
-  if (i < 0 || i >= def->nfields) { def->status = RZ_E_USAGE; return; }
+  if (i < 0 || i >= def->nfields) {
+    def->status = RZ_E_USAGE;
+    return;
+  }
   def->fields[i].flags = def->fields[i].flags | RZ_FIELD_REQUIRED;
 }
 
 /// n    most bytes after trimming, >= 0
 export fn rz__attr_max_length(def: RzResourceDef*, i: int32, n: int32) {
-  if (i < 0 || i >= def->nfields || n < 0) { def->status = RZ_E_USAGE; return; }
+  if (i < 0 || i >= def->nfields || n < 0) {
+    def->status = RZ_E_USAGE;
+    return;
+  }
   def->fields[i].max_len = n;
 }
 
 /// n    fewest bytes after trimming, >= 0 (an empty value is left to @required)
 export fn rz__attr_min_length(def: RzResourceDef*, i: int32, n: int32) {
-  if (i < 0 || i >= def->nfields || n < 0) { def->status = RZ_E_USAGE; return; }
+  if (i < 0 || i >= def->nfields || n < 0) {
+    def->status = RZ_E_USAGE;
+    return;
+  }
   def->fields[i].min_len = n;
 }
 
-fn rz__action_add(def: RzResourceDef*, name: string, kind: int32, accept: int64, change: fn(rawptr) -> void) {
+fn rz__action_add(
+  def: RzResourceDef*,
+  name: string,
+  kind: int32,
+  accept: int64,
+  change: fn(rawptr) -> void
+) {
   var i: int32 = def->nactions;
-  if (i >= RZ_RESOURCE_MAX_ACTIONS) { def->status = RZ_E_FULL; return; }
+  if (i >= RZ_RESOURCE_MAX_ACTIONS) {
+    def->status = RZ_E_FULL;
+    return;
+  }
   def->actions[i].name = name;
   def->actions[i].kind = kind;
   def->actions[i].accept = accept;

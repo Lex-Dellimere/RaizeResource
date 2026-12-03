@@ -3,9 +3,9 @@
 import "raize_core/str/str";
 import "raize_core/core/status";
 
-/// Most field errors one RzErrors holds; later ones are dropped.
+/// most field errors one RzErrors holds, later ones are dropped.
 export const RZ_ERRORS_MAX: int32 = 8;
-/// Longest message kept per field, in bytes (longer ones are cut).
+/// longest message kept per field, in bytes (longer ones are cut).
 export const RZ_ERROR_TEXT_MAX: int32 = 63;
 
 export struct RzFieldError {
@@ -20,14 +20,14 @@ export struct RzErrors {
   items: RzFieldError[8];
 }
 
-/// Resets `e` to "no errors" (RZ_OK, count 0). Every action does this on entry.
+/// resets `e` to "no errors" (RZ_OK, count 0). every action does this on entry.
 export fn rz_errors_clear(e: RzErrors*) {
   if (e == 0) { return; }
   e->code = RZ_OK;
   e->count = 0;
 }
 
-/// Number of field errors recorded in `e`.
+/// number of field errors recorded in `e`.
 /// returns: 0..RZ_ERRORS_MAX
 export fn rz_errors_count(e: RzErrors*) -> int32 {
   if (e == 0) { return 0; }
@@ -45,8 +45,8 @@ export fn rz_error_text(e: RzErrors*, field: string) -> string {
   return rz_str_empty();
 }
 
-/// text   the message; copied (cut at RZ_ERROR_TEXT_MAX bytes)
-/// owns:    keeps `field` (static); copies `text`
+/// text   the message, copied (cut at RZ_ERROR_TEXT_MAX bytes)
+/// owns:    keeps `field` (static), copies `text`
 export fn rz__errors_add(e: RzErrors*, field: string, text: string) {
   if (e == 0) { return; }
   e->code = RZ_E_INVALID;
@@ -60,7 +60,7 @@ export fn rz__errors_add(e: RzErrors*, field: string, text: string) {
   e->count = e->count + 1;
 }
 
-/// returns: `code`, so callers can `return rz__errors_code(errs, rc);`
+/// returns: `code`, so callers can return the result of rz__errors_code(errs, rc)
 export fn rz__errors_code(e: RzErrors*, code: int32) -> int32 {
   if (e != 0 && (e->count == 0 || code != RZ_OK)) { e->code = code; }
   return code;

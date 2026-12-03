@@ -35,7 +35,10 @@ fn rz__mem_find(m: Rz_MemStore*, id: int64) -> int32 {
 fn rz__mem_insert(ud: rawptr, rec: rawptr, out_id: int64*) -> int32 {
   var m: Rz_MemStore* = (Rz_MemStore*)ud;
   spin_lock(&m->lock);
-  if (m->count >= m->cap) { spin_unlock(&m->lock); return RZ_E_FULL; }
+  if (m->count >= m->cap) {
+    spin_unlock(&m->lock);
+    return RZ_E_FULL;
+  }
   var dst: rawptr = rz__mem_rec(m, m->count);
   var rc: int32 = rz__record_own(m->def, dst, rec);
   if (rc != RZ_OK) {
@@ -62,7 +65,13 @@ fn rz__mem_get(ud: rawptr, id: int64, out: rawptr, arena: RzArena*) -> int32 {
   return rc;
 }
 
-fn rz__mem_modify(ud: rawptr, id: int64, apply: fn(rawptr, rawptr) -> int32, arg: rawptr, arena: RzArena*) -> int32 {
+fn rz__mem_modify(
+  ud: rawptr,
+  id: int64,
+  apply: fn(rawptr, rawptr) -> int32,
+  arg: rawptr,
+  arena: RzArena*
+) -> int32 {
   var m: Rz_MemStore* = (Rz_MemStore*)ud;
   var def: RzResourceDef* = m->def;
   var work: rawptr = (rawptr)rz_arena_alloc_zeroed(arena, def->size);
@@ -70,7 +79,10 @@ fn rz__mem_modify(ud: rawptr, id: int64, apply: fn(rawptr, rawptr) -> int32, arg
   if (work == 0 || fresh == 0) { return RZ_E_NOMEM; }
   spin_lock(&m->lock);
   var i: int32 = rz__mem_find(m, id);
-  if (i < 0) { spin_unlock(&m->lock); return RZ_E_NOT_FOUND; }
+  if (i < 0) {
+    spin_unlock(&m->lock);
+    return RZ_E_NOT_FOUND;
+  }
   var stored: rawptr = rz__mem_rec(m, i);
   var rc: int32 = rz_record_copy_into(def, work, stored, arena);
   if (rc == RZ_OK) { rc = apply(arg, work); }
@@ -93,7 +105,10 @@ fn rz__mem_remove(ud: rawptr, id: int64) -> int32 {
   var size: int64 = m->def->size;
   spin_lock(&m->lock);
   var i: int32 = rz__mem_find(m, id);
-  if (i < 0) { spin_unlock(&m->lock); return RZ_E_NOT_FOUND; }
+  if (i < 0) {
+    spin_unlock(&m->lock);
+    return RZ_E_NOT_FOUND;
+  }
   rz__record_free_strings(m->def, rz__mem_rec(m, i));
   var tail: int64 = (int64)(m->count - i - 1) * size;
   if (tail > 0) { memmove(rz__mem_rec(m, i), rz__mem_rec(m, i + 1), tail); }
@@ -118,7 +133,10 @@ fn rz__mem_scan(ud: rawptr, out: RzRecords*, arena: RzArena*) -> int32 {
       rc = rz_record_copy_into(m->def, (rawptr)(items + (int64)k * size), rz__mem_rec(m, k), arena);
       k = k + 1;
     }
-    if (rc == RZ_OK) { out->items = (rawptr)items; out->count = n; }
+    if (rc == RZ_OK) {
+      out->items = (rawptr)items;
+      out->count = n;
+    }
   }
   spin_unlock(&m->lock);
   return rc;
@@ -143,7 +161,9 @@ fn rz__mem_close(ud: rawptr) {
 /// returns: the layer, or 0 when `def` is 0 or not built, capacity is out of range, or
 /// memory runs out
 @noinline export fn rz_mem_layer_new(def: RzResourceDef*, capacity: int32) -> RzDataLayer* {
-  if (def == 0 || !def->ready || def->status != RZ_OK || capacity < 1 || capacity > 1000000) { return 0; }
+  if (def == 0 || !def->ready || def->status != RZ_OK || capacity < 1 || capacity > 1000000) {
+    return 0;
+  }
   var m: Rz_MemStore* = (Rz_MemStore*)calloc(1, sizeof(Rz_MemStore));
   if (m == 0) { return 0; }
   m->recs = (uint8*)calloc((int64)capacity, def->size);

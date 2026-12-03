@@ -39,15 +39,27 @@ fn rz__trim_accepted(def: RzResourceDef*, rec: rawptr, accept: int64) {
   }
 }
 
-fn rz__check(dl: RzDataLayer*, def: RzResourceDef*, kind: int32, name: string, errs: RzErrors*) -> int32 {
+fn rz__check(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  kind: int32,
+  name: string,
+  errs: RzErrors*
+) -> int32 {
   rz_errors_clear(errs);
   if (dl == 0 || def == 0 || dl->def != def) { return rz__errors_code(errs, RZ_E_USAGE); }
   if (rz__resource_action(def, kind, name) < 0) { return rz__errors_code(errs, RZ_E_UNSUPPORTED); }
   return RZ_OK;
 }
 
-/// owns:    `rec` is borrowed; the layer keeps its own copy
-export fn rz__create(dl: RzDataLayer*, def: RzResourceDef*, rec: rawptr, id: int64*, errs: RzErrors*) -> int32 {
+/// owns:    `rec` is borrowed, the layer keeps its own copy
+export fn rz__create(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  rec: rawptr,
+  id: int64*,
+  errs: RzErrors*
+) -> int32 {
   var rc: int32 = rz__check(dl, def, RZ__ACTION_CREATE, "", errs);
   if (rc != RZ_OK) { return rc; }
   var a: int32 = rz__resource_action(def, RZ__ACTION_CREATE, "");
@@ -63,9 +75,14 @@ export fn rz__create(dl: RzDataLayer*, def: RzResourceDef*, rec: rawptr, id: int
   return rz__errors_code(errs, rc);
 }
 
-/// returns: RZ_OK; RZ_E_NOMEM; RZ_E_USAGE; RZ_E_UNSUPPORTED without @read; a layer's own code
+/// returns: RZ_OK, RZ_E_NOMEM, RZ_E_USAGE, RZ_E_UNSUPPORTED without @read, a layer's own code
 /// owns:    the records and their strings are arena-owned
-export fn rz__read(dl: RzDataLayer*, def: RzResourceDef*, out: RzRecords*, arena: RzArena*) -> int32 {
+export fn rz__read(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  out: RzRecords*,
+  arena: RzArena*
+) -> int32 {
   out->items = 0;
   out->count = 0;
   var rc: int32 = rz__check(dl, def, RZ__ACTION_READ, "", 0);
@@ -73,9 +90,15 @@ export fn rz__read(dl: RzDataLayer*, def: RzResourceDef*, out: RzRecords*, arena
   return dl->scan(dl->ud, out, arena);
 }
 
-/// returns: RZ_OK; RZ_E_NOT_FOUND; RZ_E_NOMEM; RZ_E_USAGE; RZ_E_UNSUPPORTED; a layer's own code
+/// returns: RZ_OK, RZ_E_NOT_FOUND, RZ_E_NOMEM, RZ_E_USAGE, RZ_E_UNSUPPORTED, a layer's own code
 /// owns:    `out`'s strings are arena-owned
-export fn rz__get(dl: RzDataLayer*, def: RzResourceDef*, id: int64, out: rawptr, arena: RzArena*) -> int32 {
+export fn rz__get(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  id: int64,
+  out: rawptr,
+  arena: RzArena*
+) -> int32 {
   var rc: int32 = rz__check(dl, def, RZ__ACTION_READ, "", 0);
   if (rc != RZ_OK) { return rc; }
   return dl->get(dl->ud, id, out, arena);
@@ -87,14 +110,24 @@ export fn rz__count(dl: RzDataLayer*, def: RzResourceDef*) -> int32 {
   return dl->count(dl->ud);
 }
 
-/// returns: RZ_OK; RZ_E_NOT_FOUND; RZ_E_USAGE; RZ_E_UNSUPPORTED without @destroy; a layer's own code
+/// returns: RZ_OK, RZ_E_NOT_FOUND, RZ_E_USAGE, RZ_E_UNSUPPORTED without @destroy, a layer's own
+/// code
 export fn rz__destroy(dl: RzDataLayer*, def: RzResourceDef*, id: int64, errs: RzErrors*) -> int32 {
   var rc: int32 = rz__check(dl, def, RZ__ACTION_DESTROY, "", errs);
   if (rc != RZ_OK) { return rc; }
   return rz__errors_code(errs, dl->remove(dl->ud, id));
 }
 
-fn rz__modify(dl: RzDataLayer*, def: RzResourceDef*, id: int64, apply: fn(rawptr, rawptr) -> int32, arg: rawptr, result: rawptr*, out: rawptr, arena: RzArena*) -> int32 {
+fn rz__modify(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  id: int64,
+  apply: fn(rawptr, rawptr) -> int32,
+  arg: rawptr,
+  result: rawptr*,
+  out: rawptr,
+  arena: RzArena*
+) -> int32 {
   var scratch: RzArena* = arena;
   if (scratch == 0) { scratch = rz_arena_new(); }
   if (scratch == 0) { return RZ_E_NOMEM; }
@@ -120,9 +153,17 @@ fn rz__apply_change(arg: rawptr, rec: rawptr) -> int32 {
   return rc;
 }
 
-/// returns: RZ_OK; RZ_E_NOT_FOUND; RZ_E_INVALID; RZ_E_NOMEM; RZ_E_USAGE;
+/// returns: RZ_OK, RZ_E_NOT_FOUND, RZ_E_INVALID, RZ_E_NOMEM, RZ_E_USAGE
 /// owns:    `out`'s strings are arena-owned
-export fn rz__action(dl: RzDataLayer*, def: RzResourceDef*, name: string, id: int64, errs: RzErrors*, out: rawptr, arena: RzArena*) -> int32 {
+export fn rz__action(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  name: string,
+  id: int64,
+  errs: RzErrors*,
+  out: rawptr,
+  arena: RzArena*
+) -> int32 {
   var rc: int32 = rz__check(dl, def, RZ__ACTION_CUSTOM, name, errs);
   if (rc != RZ_OK) { return rc; }
   var a: int32 = rz__resource_action(def, RZ__ACTION_CUSTOM, name);
@@ -163,9 +204,18 @@ fn rz__apply_update(arg: rawptr, rec: rawptr) -> int32 {
   return rc;
 }
 
-/// returns: RZ_OK; RZ_E_NOT_FOUND; RZ_E_INVALID; RZ_E_NOMEM; RZ_E_USAGE;
+/// returns: RZ_OK, RZ_E_NOT_FOUND, RZ_E_INVALID, RZ_E_NOMEM, RZ_E_USAGE
 /// owns:    `out`'s strings are arena-owned or view `src`
-export fn rz__update(dl: RzDataLayer*, def: RzResourceDef*, id: int64, src: rawptr, mask: int64, errs: RzErrors*, out: rawptr, arena: RzArena*) -> int32 {
+export fn rz__update(
+  dl: RzDataLayer*,
+  def: RzResourceDef*,
+  id: int64,
+  src: rawptr,
+  mask: int64,
+  errs: RzErrors*,
+  out: rawptr,
+  arena: RzArena*
+) -> int32 {
   var rc: int32 = rz__check(dl, def, RZ__ACTION_UPDATE, "", errs);
   if (rc != RZ_OK) { return rc; }
   if (src == 0) { return rz__errors_code(errs, RZ_E_USAGE); }
